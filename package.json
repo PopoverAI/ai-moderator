@@ -1,0 +1,71 @@
+{
+  "name": "ai-moderator",
+  "version": "0.1.0",
+  "description": "Lean, zero-dependency M:N conversation moderator and egocentric 1:1 message adapter.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "packageManager": "pnpm@10.14.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./ai": {
+      "types": "./dist/adapters/ai.d.ts",
+      "import": "./dist/adapters/ai.js"
+    },
+    "./openai": {
+      "types": "./dist/adapters/openai.d.ts",
+      "import": "./dist/adapters/openai.js"
+    },
+    "./chat-sdk": {
+      "types": "./dist/adapters/chat-sdk.d.ts",
+      "import": "./dist/adapters/chat-sdk.js"
+    },
+    "./claude": {
+      "types": "./dist/adapters/claude.d.ts",
+      "import": "./dist/adapters/claude.js"
+    },
+    "./langgraph": {
+      "types": "./dist/adapters/langgraph.d.ts",
+      "import": "./dist/adapters/langgraph.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "import": "./dist/testing/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "pnpm typecheck && pnpm test && pnpm build",
+    "bench": "node bench/run.mjs",
+    "example:live-chat": "node examples/live-chat/server.mjs"
+  },
+  "devDependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.346",
+    "@langchain/core": "^1.5.4",
+    "@langchain/langgraph": "^1.8.0",
+    "@types/node": "^26.6.12",
+    "ai": "^7.1.5",
+    "chat": "^4.48.0",
+    "openai": "^7.74.0",
+    "tsup": "^9.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

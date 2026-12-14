@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ai-moderator — #eng-checkout live room</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #151a22;
+      --border: #262e3d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --agent: #a371f7;
+      --green: #3fb950;
+      --amber: #d29922;
+      --red: #f85149;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column;
+    }
+    header {
+      display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+      background: var(--panel); border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 15px; font-weight: 600; }
+    .spacer { flex: 1; }
+    label.ctrl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+    select, button, input[type="text"] {
+      background: #0b0e14; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font-size: 12px;
+    }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--accent); }
+    a.tab-link {
+      font-size: 12px; color: var(--accent); text-decoration: none;
+      border: 1px solid var(--border); padding: 4px 8px; border-radius: 6px;
+    }
+    a.tab-link:hover { border-color: var(--accent); }
+    main { flex: 1; display: grid; grid-template-columns: 1fr 370px; min-height: 0; }
+    .chat-pane { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); }
+    .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .empty-state {
+      margin: auto; text-align: center; max-width: 480px; color: var(--muted); font-size: 13px;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 12px; }
+    .chip { background: var(--panel); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 999px; font-size: 12px; cursor: pointer; }
+    .chip:hover { border-color: var(--accent); }
+    .msg {
+      display: flex; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .msg:hover { background: rgba(255,255,255,0.03); border-color: var(--border); }
+    .msg.self { background: rgba(88,166,255,0.07); }
+    .msg.agent { background: rgba(163,113,247,0.07); }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; flex-shrink: 0; background: #212836; color: var(--accent);
+    }
+    .msg.agent .avatar { background: #2b2140; color: var(--agent); }
+    .msg-body { flex: 1; min-width: 0; }
+    .msg-head { display: flex; align-items: baseline; gap: 6px; font-size: 12px; margin-bottom: 3px; }
+    .msg-name { font-weight: 600; }
+    .badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; background: #212836; color: var(--muted); }
+    .msg.agent .badge { background: #2b2140; color: var(--agent); }
+    .reply-ref { font-size: 11px; color: var(--muted); border-left: 2px solid var(--border); padding-left: 6px; margin-bottom: 4px; }
+    .msg-text { font-size: 13.5px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .reply-bar {
+      display: none; align-items: center; justify-content: space-between;
+      padding: 6px 16px; background: #19202c; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);
+    }
+    .reply-bar.active { display: flex; }
+    form.composer {
+      display: flex; gap: 8px; padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--border);
+    }
+    form.composer input { flex: 1; padding: 9px 12px; font-size: 13.5px; }
+    form.composer button { padding: 0 16px; background: var(--accent); color: #0b0e14; font-weight: 600; border: none; }
+    .inspector { display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+    .inspector-section { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+    .inspector-section h2 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .slider-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 6px; }
+    .slider-row span.name { width: 52px; font-weight: 600; color: var(--agent); }
+    .slider-row input[type="range"] { flex: 1; }
+    .slider-row span.val { width: 32px; text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .decision-list { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .dec-card {
+      background: #0e1116; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 12px;
+    }
+    .dec-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+    .pill { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+    .pill.call { background: rgba(63,185,80,0.18); color: var(--green); }
+    .pill.quiet { background: rgba(139,148,158,0.18); color: var(--muted); }
+    .pill.superseded { background: rgba(210,153,34,0.18); color: var(--amber); }
+    .pill.capped { background: rgba(248,81,73,0.18); color: var(--red); }
+    .dec-trigger { color: var(--muted); font-size: 11px; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bars { display: flex; gap: 6px; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--muted); margin-bottom: 4px; }
+    .ranked { font-size: 11px; color: var(--muted); }
+    .err-banner { background: rgba(248,81,73,0.15); color: var(--red); padding: 6px 12px; font-size: 12px; display: none; }
+    .err-banner.active { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>#eng-checkout</h1>
+    <label class="ctrl">As
+      <select id="persona">
+        <option value="maya">Maya (PM)</option>
+        <option value="noah">Noah (Backend Eng)</option>
+        <option value="priya">Priya (Release Mgr)</option>
+      </select>
+    </label>
+    <a id="otherTab" class="tab-link" target="_blank" rel="noopener">Open 2nd Tab ↗</a>
+    <div class="spacer"></div>
+    <label class="ctrl">Decider
+      <select id="decisionModel">
+        <option value="perplexity/pplx-decider-v1.3">pplx-decider-v1.3 ($9/1M)</option>
+        <option value="baseten/bison-1">bison-1 (ZDR)</option>
+        <option value="baseten/groundhog-1">groundhog-1 (ZDR)</option>
+        <option value="typesafe-ai/jev-1.14.0">jev-1.14.0 (ZDR)</option>
+        <option value="perplexity/pplx-decider-flash-v1.3">pplx-flash ($4/1M)</option>
+      </select>
+    </label>
+    <label class="ctrl">Debounce
+      <select id="debounceMs">
+        <option value="0">0ms (off)</option>
+        <option value="600">600ms</option>
+        <option value="800" selected>800ms</option>
+        <option value="1200">1200ms</option>
+        <option value="2000">2000ms</option>
+      </select>
+    </label>
+    <label class="ctrl">
+      <input type="checkbox" id="includeHumanRoles" checked /> Human roles
+    </label>
+    <button id="resetBtn" type="button">Reset</button>
+  </header>
+
+  <div id="errBanner" class="err-banner"></div>
+
+  <main>
+    <section class="chat-pane">
+      <div id="messages" class="messages"></div>
+      <div id="replyBar" class="reply-bar">
+        <span id="replyLabel"></span>
+        <button id="clearReply" type="button">×</button>
+      </div>
+      <form id="composer" class="composer">
+        <input id="input" type="text" placeholder="Message #eng-checkout (click any message to reply-to)..." autocomplete="off" />
+        <button type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="inspector">
+      <div class="inspector-section">
+        <h2>Agent Thresholds</h2>
+        <div id="sliders"></div>
+      </div>
+      <div class="inspector-section" style="border-bottom: none; padding-bottom: 4px;">
+        <h2>Live Moderator Decisions</h2>
+      </div>
+      <div id="decisions" class="decision-list"></div>
+    </aside>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    let currentUser = params.get("as") || "maya";
+    let state = { humans: [], agents: [], messages: [], decisions: [], settings: {} };
+    let streams = new Map();
+    let replyToId = null;
+
+    const $ = (id) => document.getElementById(id);
+    const personaEl = $("persona");
+    personaEl.value = currentUser;
+
+    function updateOtherTabLink() {
+      const other = currentUser === "maya" ? "noah" : "maya";
+      const label = other === "noah" ? "Open 2nd Tab as Noah ↗" : "Open 2nd Tab as Maya ↗";
+      $("otherTab").href = `/?as=${other}`;
+      $("otherTab").textContent = label;
+    }
+    updateOtherTabLink();
+
+    personaEl.addEventListener("change", () => {
+      currentUser = personaEl.value;
+      history.replaceState(null, "", `/?as=${currentUser}`);
+      updateOtherTabLink();
+      renderMessages();
+    });
+
+    async function pushConfig(patch) {
+      await fetch("/api/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+    }
+
+    $("decisionModel").addEventListener("change", () => pushConfig({ decisionModel: $("decisionModel").value }));
+    $("debounceMs").addEventListener("change", () => pushConfig({ debounceMs: Number($("debounceMs").value) }));
+    $("includeHumanRoles").addEventListener("change", () => pushConfig({ includeHumanRoles: $("includeHumanRoles").checked }));
+    $("resetBtn").addEventListener("click", () => fetch("/api/reset", { method: "POST" }));
+    $("clearReply").addEventListener("click", () => setReplyTo(null));
+
+    function setReplyTo(id) {
+      replyToId = id;
+      const target = state.messages.find((m) => m.id === id);
+      if (target) {
+        $("replyLabel").textContent = `Replying to ${target.sender?.name || target.senderId}: "${String(target.content).slice(0, 60)}"`;
+        $("replyBar").classList.add("active");
+        $("input").focus();
+      } else {
+        $("replyBar").classList.remove("active");
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function renderSliders() {
+      const container = $("sliders");
+      container.innerHTML = "";
+      for (const a of state.agents) {
+        const val = state.settings.thresholds?.[a.id] ?? 0.5;
+        const row = document.createElement("div");
+        row.className = "slider-row";
+        row.innerHTML = `
+          <span class="name">${escapeHtml(a.name)}</span>
+          <input type="range" min="0.1" max="0.9" step="0.05" value="${val}" />
+          <span class="val">${val.toFixed(2)}</span>
+        `;
+        const input = row.querySelector("input");
+        const valEl = row.querySelector(".val");
+        input.addEventListener("input", () => { valEl.textContent = Number(input.value).toFixed(2); });
+        input.addEventListener("change", () => pushConfig({ thresholds: { [a.id]: Number(input.value) } }));
+        container.appendChild(row);
+      }
+    }
+
+    function renderMessages() {
+      const el = $("messages");
+      if (state.messages.length === 0 && streams.size === 0) {
+        el.innerHTML = `
+          <div class="empty-state">
+            <div>Send a message as <strong>${escapeHtml(currentUser)}</strong>, or open a 2nd tab to simulate multi-human chat & rapid bursts.</div>
+            <div class="chips">
+              <button class="chip" data-text="We're seeing checkout 500s since this morning's 10am push">Checkout 500s since 10am</button>
+              <button class="chip" data-text="Should we hold the release until Monday or ship behind the flag?">Hold release till Monday?</button>
+              <button class="chip" data-text="love deploying on Fridays lol">Love deploying on Fridays lol</button>
+            </div>
+          </div>
+        `;
+        el.querySelectorAll(".chip").forEach((btn) => {
+          btn.addEventListener("click", () => sendText(btn.dataset.text));
+        });
+        return;
+      }
+
+      const byId = new Map(state.messages.map((m) => [m.id, m]));
+      const html = [];
+      for (const m of state.messages) {
+        const isAgent = m.sender?.kind === "agent";
+        const isSelf = m.senderId === currentUser;
+        const name = m.sender?.name || m.senderId;
+        const target = m.replyToId ? byId.get(m.replyToId) : null;
+        const replyHtml = target
+          ? `<div class="reply-ref">↳ ${escapeHtml(target.sender?.name || target.senderId)}: ${escapeHtml(String(target.content).slice(0, 70))}</div>`
+          : "";
+        html.push(`
+          <div class="msg ${isAgent ? "agent" : ""} ${isSelf ? "self" : ""}" data-id="${escapeHtml(m.id)}">
+            <div class="avatar">${escapeHtml(name[0] || "?")}</div>
+            <div class="msg-body">
+              <div class="msg-head">
+                <span class="msg-name">${escapeHtml(name)}${isSelf ? " (you)" : ""}</span>
+                <span class="badge">${isAgent ? "agent" : "human"}</span>
+              </div>
+              ${replyHtml}
+              <div class="msg-text">${escapeHtml(m.content)}</div>
+            </div>
+          </div>
+        `);
+      }
+
+      for (const [sid, s] of streams.entries()) {
+        html.push(`
+          <div class="msg agent">
+            <div class="avatar">${escapeHtml(s.agentName[0] || "A")}</div>
+            <div class="msg-body">
+              <div class="msg-head">
+                <span class="msg-name">${escapeHtml(s.agentName)}</span>
+                <span class="badge">streaming…</span>
+              </div>
+              <div class="msg-text">${escapeHtml(s.text || "…")}</div>
+            </div>
+          </div>
+        `);
+      }
+
+      el.innerHTML = html.join("");
+      el.querySelectorAll(".msg[data-id]").forEach((node) => {
+        node.addEventListener("click", () => setReplyTo(node.dataset.id));
+      });
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function renderDecisions() {
+      const el = $("decisions");
+      const items = [...state.decisions].reverse();
+      el.innerHTML = items.map((d) => {
+        const cls = d.callOn ? "call" : (d.skipReason || "quiet");
+        const label = d.callOn ? `CALL ON: ${d.callOn.name}` : (d.skipReason || "quiet");
+        const meta = d.scores
+          ? `${d.scores.latencyMs}ms · $${(d.scores.costUsd || 0).toFixed(5)}`
+          : "0ms (mechanical)";
+        const bars = d.scores
+          ? `<div class="bars">
+               <span>P(agent) <b>${d.scores.respondent.agent.toFixed(2)}</b></span>
+               <span>P(human) ${d.scores.respondent.human.toFixed(2)}</span>
+               <span>P(none) ${d.scores.respondent.none.toFixed(2)}</span>
+             </div>`
+          : "";
+        const ranked = d.ranked.length
+          ? `<div class="ranked">${d.ranked.map((r) => `${r.name}: ${r.prob.toFixed(2)}${r.eligible ? "✓" : ""}`).join(" · ")}</div>`
+          : "";
+        return `
+          <div class="dec-card">
+            <div class="dec-head">
+              <span class="pill ${cls}">${escapeHtml(label)}</span>
+              <span style="color:var(--muted);font-size:11px">${escapeHtml(meta)}</span>
+            </div>
+            <div class="dec-trigger">${escapeHtml(d.triggerSender)}: ${escapeHtml(d.triggerText)}</div>
+            ${bars}
+            ${ranked}
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function sendText(text) {
+      if (!text.trim()) return;
+      const body = { senderId: currentUser, text: text.trim(), replyToId };
+      setReplyTo(null);
+      await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
+
+    $("composer").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = $("input");
+      const text = input.value;
+      input.value = "";
+      await sendText(text);
+    });
+
+    const es = new EventSource("/api/events");
+    es.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "init") {
+        state = { humans: msg.humans, agents: msg.agents, messages: msg.messages, decisions: msg.decisions, settings: msg.settings };
+        $("decisionModel").value = msg.settings.decisionModel;
+        $("debounceMs").value = String(msg.settings.debounceMs);
+        $("includeHumanRoles").checked = Boolean(msg.settings.includeHumanRoles);
+        renderSliders();
+        renderMessages();
+        renderDecisions();
+      } else if (msg.type === "message") {
+        state.messages.push(msg.message);
+        renderMessages();
+      } else if (msg.type === "stream-start") {
+        streams.set(msg.streamId, { agentId: msg.agentId, agentName: msg.agentName, text: "" });
+        renderMessages();
+      } else if (msg.type === "stream-delta") {
+        const s = streams.get(msg.streamId);
+        if (s) { s.text += msg.delta; renderMessages(); }
+      } else if (msg.type === "stream-done") {
+        streams.delete(msg.streamId);
+        if (msg.message) state.messages.push(msg.message);
+        renderMessages();
+      } else if (msg.type === "decision") {
+        state.decisions.push(msg.entry);
+        renderDecisions();
+      } else if (msg.type === "config") {
+        state.settings = msg.settings;
+        state.agents = msg.agents;
+        $("decisionModel").value = msg.settings.decisionModel;
+        $("debounceMs").value = String(msg.settings.debounceMs);
+        $("includeHumanRoles").checked = Boolean(msg.settings.includeHumanRoles);
+        renderSliders();
+      } else if (msg.type === "reset") {
+        state.messages = [];
+        state.decisions = [];
+        streams.clear();
+        setReplyTo(null);
+        renderMessages();
+        renderDecisions();
+      } else if (msg.type === "error") {
+        $("errBanner").textContent = msg.message;
+        $("errBanner").classList.add("active");
+        setTimeout(() => $("errBanner").classList.remove("active"), 8000);
+      }
+    };
+  </script>
+</body>
+</html>

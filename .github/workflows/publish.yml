@@ -1,0 +1,124 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "SHA to publish from (defaults to main HEAD)"
+        required: false
+        type: string
+
+permissions:
+  contents: write   # for annotated tag push
+  id-token: write   # for OIDC token exchange with npm (trusted publishing + provenance)
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - id: resolve-sha
+        name: Resolve target SHA
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+          GITHUB_SHA_FALLBACK: ${{ github.sha }}
+        run: |
+          SHA="${INPUT_SHA:-$GITHUB_SHA_FALLBACK}"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "Target SHA: $SHA"
+
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ steps.resolve-sha.outputs.sha }}
+          fetch-depth: 2
+          fetch-tags: true
+          persist-credentials: true
+
+      - id: detect
+        name: Detect version change
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          CURRENT=$(jq -r .version package.json)
+          echo "version=$CURRENT" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Manual workflow_dispatch targeting version $CURRENT"
+            exit 0
+          fi
+          BASE=HEAD~1
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then
+            git fetch --no-tags --depth=1 origin "$BEFORE"
+            BASE="$BEFORE"
+          fi
+          PARENT=$(git show "$BASE:package.json" 2>/dev/null | jq -r .version 2>/dev/null || echo "")
+          if [ -n "$CURRENT" ] && [ "$CURRENT" != "$PARENT" ]; then
+            echo "should_publish=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version changed: ${PARENT:-(none)} → $CURRENT"
+          else
+            echo "should_publish=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Version unchanged at $CURRENT — nothing to publish"
+          fi
+
+      - id: idempotency
+        name: Idempotency check (already on npm?)
+        if: steps.detect.outputs.should_publish == 'true'
+        env:
+          VERSION: ${{ steps.detect.outputs.version }}
+        run: |
+          if npm view "ai-moderator@$VERSION" version 2>/dev/null | grep -qx "$VERSION"; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$VERSION is already on npm — will skip publish and only ensure tag"
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: pnpm/action-setup@v6
+        if: steps.detect.outputs.should_publish == 'true' && steps.idempotency.outputs.already_published == 'false'
+
+      - uses: actions/setup-node@v6
+        if: steps.detect.outputs.should_publish == 'true' && steps.idempotency.outputs.already_published == 'false'
+        with:
+          # Node 24 ships npm 11.x, which supports OIDC trusted publishing cleanly.
+          node-version: 24
+          registry-url: https://registry.npmjs.org/
+          cache: pnpm
+
+      - name: Install, verify, and build
+        if: steps.detect.outputs.should_publish == 'true' && steps.idempotency.outputs.already_published == 'false'
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check
+
+      - name: Publish to npm (OIDC trusted publishing + provenance)
+        if: steps.detect.outputs.should_publish == 'true' && steps.idempotency.outputs.already_published == 'false'
+        run: npm publish --provenance --access public
+
+      - name: Ensure git tag
+        if: steps.detect.outputs.should_publish == 'true'
+        env:
+          VERSION: ${{ steps.detect.outputs.version }}
+          SHA: ${{ steps.resolve-sha.outputs.sha }}
+        run: |
+          TAG="v$VERSION"
+          if git rev-parse -q --verify "$TAG^{commit}" >/dev/null 2>&1; then
+            EXISTING=$(git rev-parse "$TAG^{commit}")
+            if [ "$EXISTING" = "$SHA" ]; then
+              echo "Tag $TAG already at $SHA — no-op."
+              exit 0
+            else
+              echo "::error::Tag $TAG points to $EXISTING but workflow targeted $SHA — refusing to move tag. Delete the stale tag manually if intended (git push --delete origin $TAG) and re-run."
+              exit 1
+            fi
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" "$SHA" -m "Release $TAG"
+          git push origin "$TAG"
+          echo "::notice::Tagged $SHA as $TAG and pushed."

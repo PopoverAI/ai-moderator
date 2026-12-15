@@ -3,6 +3,32 @@
   "version": "0.1.0",
   "description": "Lean, zero-dependency M:N conversation moderator and egocentric 1:1 message adapter.",
   "license": "Apache-2.0",
+  "author": "Will Raymer @Popover",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PopoverAI/ai-moderator.git"
+  },
+  "homepage": "https://github.com/PopoverAI/ai-moderator#readme",
+  "bugs": {
+    "url": "https://github.com/PopoverAI/ai-moderator/issues"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "multi-agent",
+    "multiplayer",
+    "chat",
+    "moderator",
+    "turn-taking",
+    "ai-sdk",
+    "chat-sdk",
+    "openai",
+    "claude",
+    "langgraph"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "packageManager": "pnpm@10.14.0",
   "engines": {

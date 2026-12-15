@@ -73,9 +73,17 @@ const settings = {
 
 let messages = [];
 let decisions = [];
+let activeStreamController = null;
 const sseClients = new Set();
 const debounceStore = createMemoryDebounceStore();
 let moderator = buildModerator();
+
+function abortActiveStream() {
+  if (activeStreamController) {
+    activeStreamController.abort();
+    activeStreamController = null;
+  }
+}
 
 function broadcast(event) {
   const payload = `data: ${JSON.stringify(event)}\n\n`;
@@ -140,23 +148,40 @@ async function runModeration() {
     if (!agent) return;
 
     const streamId = `msg_${crypto.randomUUID().slice(0, 8)}`;
+    abortActiveStream();
+    const controller = new AbortController();
+    activeStreamController = controller;
     broadcast({ type: "stream-start", streamId, agentId: agent.id, agentName: agent.name });
 
     const modelMessages = await toModelMessages(turn);
-    const result = streamText({
-      model: settings.chatModel,
-      system: agent.system,
-      messages: modelMessages,
-    });
-
     let fullText = "";
-    for await (const delta of result.textStream) {
-      fullText += delta;
-      broadcast({ type: "stream-delta", streamId, delta });
+    try {
+      const result = streamText({
+        model: settings.chatModel,
+        system: agent.system,
+        messages: modelMessages,
+        abortSignal: controller.signal,
+      });
+
+      for await (const delta of result.textStream) {
+        if (controller.signal.aborted) break;
+        fullText += delta;
+        broadcast({ type: "stream-delta", streamId, delta });
+      }
+    } catch (streamErr) {
+      if (controller.signal.aborted) {
+        broadcast({ type: "stream-done", streamId, message: null });
+        return;
+      }
+      throw streamErr;
+    } finally {
+      if (activeStreamController === controller) {
+        activeStreamController = null;
+      }
     }
 
     const trimmed = fullText.trim();
-    if (!trimmed) {
+    if (controller.signal.aborted || !trimmed) {
       broadcast({ type: "stream-done", streamId, message: null });
       return;
     }
@@ -243,7 +268,8 @@ const server = http.createServer(async (req, res) => {
         createdAt: Date.now(),
       };
 
-      // Human-to-human delivery happens immediately; moderator runs out-of-band
+      // Human-to-human delivery happens immediately; abort any in-flight agent stream and run moderator out-of-band
+      abortActiveStream();
       messages.push(msg);
       broadcast({ type: "message", message: msg });
       res.writeHead(202, { "Content-Type": "application/json" });
@@ -282,6 +308,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "POST" && url.pathname === "/api/reset") {
+    abortActiveStream();
     messages = [];
     decisions = [];
     broadcast({ type: "reset" });

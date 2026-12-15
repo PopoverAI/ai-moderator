@@ -85,13 +85,13 @@ Reproducible 24-case workplace benchmark across cross-functional rooms, human-co
 
 | Model | Score | ZDR | p50 / p95 | Est $/1M | cross-functional | coverage-flips | day1-no-roles | watchdog | messy-slack | multi-turn |
 |---|---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `perplexity/pplx-decider-v1.3` | **24/24** (100%) | No | 178 / 242ms | $9 | 6/6 | 4/4 | 4/4 | 2/2 | 5/5 | 3/3 |
-| `baseten/bison-1` | **24/24** (100%) | Yes | 355 / 446ms | $47 | 6/6 | 4/4 | 4/4 | 2/2 | 5/5 | 3/3 |
-| `liquid/d1.3-ultra` | **23/24** (96%) | No | 262 / 347ms | $16 | 6/6 | 3/4 | 4/4 | 2/2 | 5/5 | 3/3 |
-| `microsoft/decision-1.1` | **23/24** (96%) | Yes | 337 / 383ms | $16 | 6/6 | 3/4 | 4/4 | 2/2 | 5/5 | 3/3 |
-| `baseten/groundhog-1` | **23/24** (96%) | Yes | 208 / 279ms | $16 | 6/6 | 3/4 | 4/4 | 2/2 | 5/5 | 3/3 |
-| `typesafe-ai/jev-1.14.0` | **22/24** (92%) | Yes | 174 / 218ms | $30 | 6/6 | 3/4 | 3/4 | 2/2 | 5/5 | 3/3 |
-| `perplexity/pplx-decider-flash-v1.3` | **20/24** (83%) | No | 147 / 167ms | $4 | 6/6 | 2/4 | 4/4 | 2/2 | 4/5 | 2/3 |
+| `perplexity/pplx-decider-v1.3` | **23/24** (96%) | No | 176 / 235ms | $9 | 6/6 | 4/4 | 3/4 | 2/2 | 5/5 | 3/3 |
+| `microsoft/decision-1.1` | **23/24** (96%) | Yes | 348 / 466ms | $16 | 6/6 | 3/4 | 4/4 | 2/2 | 5/5 | 3/3 |
+| `baseten/groundhog-1` | **23/24** (96%) | Yes | 196 / 282ms | $16 | 6/6 | 3/4 | 4/4 | 2/2 | 5/5 | 3/3 |
+| `baseten/bison-1` | **23/24** (96%) | Yes | 320 / 775ms | $47 | 6/6 | 4/4 | 3/4 | 2/2 | 5/5 | 3/3 |
+| `liquid/d1.3-ultra` | **22/24** (92%) | No | 252 / 341ms | $16 | 6/6 | 3/4 | 3/4 | 2/2 | 5/5 | 3/3 |
+| `typesafe-ai/jev-1.14.0` | **22/24** (92%) | Yes | 154 / 194ms | $30 | 6/6 | 3/4 | 3/4 | 2/2 | 5/5 | 3/3 |
+| `perplexity/pplx-decider-flash-v1.3` | **19/24** (79%) | No | 142 / 179ms | $4 | 6/6 | 2/4 | 3/4 | 2/2 | 4/5 | 2/3 |
 
 ## Live 2-Tab Example (`examples/live-chat`)
 

@@ -175,8 +175,7 @@ export const BENCH_CASES = [
     expect: null,
     room: { id: "eng", name: "#eng-checkout" },
     agents: ENG_AGENTS,
-    humans: ENG_HUMANS,
-    messages: [{ id: "m1", senderId: "maya", content: "Should we hold the release until Monday or ship behind the feature flag?" }],
+    messages: [{ id: "m1", senderId: "maya", sender: { name: "Maya", kind: "human" }, content: "Should we hold the release until Monday or ship behind the feature flag?" }],
   },
   {
     id: "day1-banter",

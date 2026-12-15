@@ -53,8 +53,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "pnpm typecheck && pnpm test && pnpm build",
-    "bench": "node bench/run.mjs",
-    "example:live-chat": "node examples/live-chat/server.mjs"
+    "bench": "pnpm build && node bench/run.mjs",
+    "example:live-chat": "pnpm build && node examples/live-chat/server.mjs"
   },
   "devDependencies": {
     "@anthropic-ai/claude-agent-sdk": "^0.3.346",

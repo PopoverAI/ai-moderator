@@ -218,7 +218,12 @@
     }
 
     function escapeHtml(s) {
-      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
     function renderSliders() {
@@ -324,12 +329,12 @@
              </div>`
           : "";
         const ranked = d.ranked.length
-          ? `<div class="ranked">${d.ranked.map((r) => `${r.name}: ${r.prob.toFixed(2)}${r.eligible ? "✓" : ""}`).join(" · ")}</div>`
+          ? `<div class="ranked">${d.ranked.map((r) => `${escapeHtml(r.name)}: ${r.prob.toFixed(2)}${r.eligible ? "✓" : ""}`).join(" · ")}</div>`
           : "";
         return `
           <div class="dec-card">
             <div class="dec-head">
-              <span class="pill ${cls}">${escapeHtml(label)}</span>
+              <span class="pill ${escapeHtml(cls)}">${escapeHtml(label)}</span>
               <span style="color:var(--muted);font-size:11px">${escapeHtml(meta)}</span>
             </div>
             <div class="dec-trigger">${escapeHtml(d.triggerSender)}: ${escapeHtml(d.triggerText)}</div>

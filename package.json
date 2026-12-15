@@ -1,6 +1,6 @@
 {
   "name": "ai-moderator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lean, zero-dependency M:N conversation moderator and egocentric 1:1 message adapter.",
   "license": "Apache-2.0",
   "author": "Will Raymer @Popover",
